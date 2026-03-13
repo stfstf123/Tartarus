@@ -1,0 +1,12 @@
+[project]
+name = "tartarus-linapse"
+version = "0.1.0"
+description = "Userspace configuration UI for the Tartarus driver"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+# This tells uv we only want dependency/environment management and not wheel packaging.
+[tool.uv]
+# This avoids package build expectations for the current script-style repository layout.
+package = false

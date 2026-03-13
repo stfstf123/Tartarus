@@ -10,6 +10,8 @@ PACKAGE_VERSION="0.1"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # We compute the DKMS source destination once to avoid duplicated path logic below.
 DKMS_SOURCE_DIR="/usr/src/${PACKAGE_NAME}-${PACKAGE_VERSION}"
+# We keep the modules-load path in one variable so install/uninstall flows can share the same location consistently.
+MODULES_LOAD_FILE="/etc/modules-load.d/${PACKAGE_NAME}.conf"
 
 # We require root because /usr/src writes and dkms install/remove operations need elevated permissions.
 if [[ "${EUID}" -ne 0 ]]; then
@@ -40,6 +42,20 @@ done
 dkms add -m "${PACKAGE_NAME}" -v "${PACKAGE_VERSION}" >/dev/null 2>&1 || true
 # We force installation to rebuild/reinstall from refreshed sources even when this version already exists.
 dkms install -m "${PACKAGE_NAME}" -v "${PACKAGE_VERSION}" --force
+
+# We load the module immediately so users can run the UI right after installation without a manual modprobe step.
+if modprobe "${PACKAGE_NAME}"; then
+  # We print the load status so install output clearly confirms runtime availability.
+  echo "Loaded module ${PACKAGE_NAME}."
+else
+  # We warn instead of hard-failing because DKMS install already succeeded and users may be installing on systems without the hardware attached.
+  echo "Warning: Could not load module ${PACKAGE_NAME} now. You can retry with: sudo modprobe ${PACKAGE_NAME}" >&2
+fi
+
+# We persist module autoload so reboots keep the driver available without requiring a manual modprobe.
+printf "%s\n" "${PACKAGE_NAME}" > "${MODULES_LOAD_FILE}"
+# We confirm where autoload was configured so users can audit or manage the setting later.
+echo "Configured boot autoload in ${MODULES_LOAD_FILE}."
 
 # We print a short success message so users know the streamlined flow completed.
 echo "DKMS install complete for ${PACKAGE_NAME}-${PACKAGE_VERSION}."

@@ -7,3 +7,4 @@ Module.symvers
 modules.order
 testing/*
 linapse/__pycache__/*
+uv.lock

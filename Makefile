@@ -17,12 +17,18 @@ dkms-install:
 # This target mirrors DKMS removal so uninstall is as easy as install.
 .PHONY: dkms-remove
 dkms-remove:
-	sudo dkms remove -m $(PACKAGE_NAME) -v $(PACKAGE_VERSION) --all
+	bash ./scripts/uninstall-dkms.sh
 
-# This target gives an obvious command to launch the profile UI without remembering paths.
+# This target creates a uv-managed virtual environment so the UI has a repeatable Python runtime.
+.PHONY: ui-setup
+ui-setup:
+	uv venv .venv
+	uv sync --python .venv/bin/python
+
+# This target gives an obvious command to launch the profile UI through the managed uv environment.
 .PHONY: ui
-ui:
-	python3 ./linapse/linapse.py
+ui: ui-setup
+	uv run --python .venv/bin/python python ./linapse/linapse.py
 
 # TODO this clean could probably be *cleaner*
 .PHONY: clean
