@@ -36,19 +36,26 @@ NOTE: Being a WIP, there are still some funny quirks you may notice:
 ## Requirements
 - linux >=3.0 (?) + standard build tools (linux-headers, gcc, make, git, etc.)
 - _DKMS_ : Module installation (This is technically optional, and there likely exists alternatives; feel free to make a PR!)
-- _python_ >= 3.11 : Allows profile customization GUI (also optional but python isn't hard to come by)
+- _python_ >= 3.11 + _uv_ : Allows profile customization GUI in a managed virtual environment
 - _\<service system\>_ : **TODO** I hope to eventually provide openrc/dinit service files for the user-space profile tool
 
 ## Using DKMS
 DKMS is a nifty system for building kernel modules out of tree, and keeping them automatically up to date with kernel updates as though they are in-tree.  
 
-To build this as a DKMS module, clone this repo somewhere convenient (I'll use `~/tartarus`). Then move the directory to `/usr/src/tartarus-0.1` (as root.) Finally build the module!  
+Use the make targets so install and uninstall also handle module load/autoload behavior automatically.  
 
 ```bash
-git clone https://github.com/Drayux/Tartarus.git ~/tartarus
-sudo mv ~/tartarus /usr/src/tartarus-0.1
-sudo dkms install -m tartarus -v 0.1
+make dkms-install
 ```
+
+To remove DKMS registrations and autoload config:
+
+```bash
+make dkms-remove
+```
+
+`make dkms-install` will install/upgrade the DKMS module, attempt to load it immediately, and write `/etc/modules-load.d/tartarus.conf` for boot autoload.  
+`make dkms-remove` removes DKMS versions, removes the boot autoload file, and attempts to unload the currently running module.
 
 ## SysFS
 The keyboard interface (inum 0) will generate three sysfs entries: `profile_count`, `profile_num`, and `profile`  
@@ -79,7 +86,19 @@ Outputs a string allowing a user-space program to determine which interface is w
 _NOTE: There is probably a better way to do this that I do not yet know about; feel free to PR!_
 
 ## Profiles
-**NOTE:** The python configuration tool "linapse" must be ran as sudo to actually change the profile in the driver. Truthfully, I do not know what the protocol I should use here is, as this caveat may prove problematic for users on multi-user machines.  
+Start the UI with make so the uv environment is prepared automatically:
+
+```bash
+make ui
+```
+
+If you only want to prepare/update the python environment:
+
+```bash
+make ui-setup
+```
+
+`linapse` will auto-escalate with `sudo` when needed for sysfs writes.  
 **NOTE:** Included in `linapse/` is the file `default.rz` which is the default "out of box" profile provided to the device by Razer  
 **TODO:** Needs an explanation of the bind types, values, and many pretty pictures  
 Also describe the nuances of profiles/hypershift keys (when they swap versus override)  
