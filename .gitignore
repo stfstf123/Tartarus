@@ -6,3 +6,4 @@
 Module.symvers
 modules.order
 testing/*
+linapse/__pycache__/*

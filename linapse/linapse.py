@@ -1,5 +1,6 @@
 import io
 import os
+import shutil
 import sys
 
 from functools import partial
@@ -796,6 +797,16 @@ def load_profile(path: str):
     return False
 
 if __name__ == "__main__":
+    # This auto-reexec removes the manual `sudo` requirement because sysfs writes require root access.
+    if os.geteuid() != 0:
+        # This guard gives a clear failure mode when privilege escalation is unavailable.
+        if shutil.which("sudo") is None:
+            print("This tool needs root privileges and could not find 'sudo'.")
+            exit(1)
+
+        # Reusing the same argv keeps UI and CLI invocations behaviorally identical after escalation.
+        os.execvp("sudo", ["sudo", sys.executable, os.path.abspath(__file__), *sys.argv[1:]])
+
     # Parse args (not technically consts, sorry if you're malding rn)
     EXEC = sys.argv[0]
     PROFILE_NUM = 0
